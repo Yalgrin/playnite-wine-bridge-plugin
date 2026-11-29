@@ -33,7 +33,8 @@ namespace WineBridgePlugin.Integrations.Steam
             "1628350", //Steam Linux Runtime 3.0 (sniper) 
             "3810310", //Steam Linux Runtime 3.0 - Arm64 (sniper) 
             "4183110", //Steam Linux Runtime 4.0 
-            "4185400" //Steam Linux Runtime 4.0 - Arm64 
+            "4185400", //Steam Linux Runtime 4.0 - Arm64
+            "4690330", //Legacy Steam Runtime
         }.AsReadOnly();
 
         //https://github.com/ValveSoftware/steam-for-linux/issues/9463#issuecomment-2558366504
