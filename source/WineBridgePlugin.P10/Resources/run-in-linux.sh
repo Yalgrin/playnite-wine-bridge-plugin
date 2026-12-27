@@ -19,6 +19,14 @@ TRACKING_EXPRESSION=$(echo "$TRACKING_EXPRESSION" | base64 -d)
 TRACKING_DIRECTORY=$5
 TRACKING_DIRECTORY=$(echo "$TRACKING_DIRECTORY" | base64 -d)
 
+TRACKING_FILE="$TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID"
+OUTPUT_FILE="$TRACKING_FILE-output"
+ERROR_FILE="$TRACKING_FILE-error"
+PID_FILE="$TRACKING_FILE-pid"
+STATUS_FILE="$TRACKING_FILE-status"
+READY_FILE="$TRACKING_FILE-ready"
+INPUT_FIFO="$TRACKING_FILE-input"
+
 print_log(){
   information=$1
   echo "$(printf '%(%F %T)T')" ${1} | tee -a $TRACKING_DIRECTORY/wine-bridge.log
@@ -31,8 +39,8 @@ await_for_ready() {
     ASYNC_PROCESS_IDS=$(comm -23 <(echo "$CURRENT_PROCESS_IDS" | sort) <(echo "$PREVIOUS_PROCESS_IDS" | sort))
     
     if [[ -n "$ASYNC_PROCESS_IDS" ]]; then
-      touch $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID
-      touch $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-ready
+      touch $TRACKING_FILE
+      touch $READY_FILE
       break
     fi
     sleep 1
@@ -114,17 +122,17 @@ if [ "$TRACKING_MODE" = "Asynchronous" ];
 then
   PREVIOUS_PROCESS_IDS=$(pgrep -f "$TRACKING_EXPRESSION")
   
-  mkfifo $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-input
+  mkfifo $INPUT_FIFO
   
   print_log "$CORRELATION_ID - Running async command..."
-  eval "($COMMAND) & disown" > >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-output) 2> >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-error >&2) &
+  eval "($COMMAND) & disown" > >(tee -a $OUTPUT_FILE) 2> >(tee -a $ERROR_FILE >&2) &
   COMMAND_PID=$!
-  echo "$COMMAND_PID" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-pid
+  echo "$COMMAND_PID" | tee -a $PID_FILE
   print_log "$CORRELATION_ID - Started process with PID $COMMAND_PID. Waiting for it to end..."
   wait "$COMMAND_PID"
   COMMAND_EXIT_STATUS=$?
   print_log "$CORRELATION_ID - Done execution (status: $COMMAND_EXIT_STATUS), looking for processes..."
-  echo "$COMMAND_EXIT_STATUS" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-status
+  echo "$COMMAND_EXIT_STATUS" | tee -a $STATUS_FILE
   
   await_for_ready
   
@@ -134,22 +142,22 @@ then
   
   print_log "$CORRELATION_ID - Done tracking"
   
-  rm $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID
+  rm $TRACKING_FILE
 elif [ "$TRACKING_MODE" = "AsynchronousContinuous" ];
 then
   PREVIOUS_PROCESS_IDS=$(pgrep -f "$TRACKING_EXPRESSION")
   
-  mkfifo $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-input
+  mkfifo $INPUT_FIFO
   
   print_log "$CORRELATION_ID - Running async continuous command..."
-  eval "($COMMAND) & disown" > >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-output) 2> >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-error >&2) &
+  eval "($COMMAND) & disown" > >(tee -a $OUTPUT_FILE) 2> >(tee -a $ERROR_FILE >&2) &
   COMMAND_PID=$!
-  echo "$COMMAND_PID" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-pid
+  echo "$COMMAND_PID" | tee -a $PID_FILE
   print_log "$CORRELATION_ID - Started process with PID $COMMAND_PID. Waiting for it to end..."
   wait "$COMMAND_PID"
   COMMAND_EXIT_STATUS=$?
   print_log "$CORRELATION_ID - Done execution (status: $COMMAND_EXIT_STATUS), looking for processes..."
-  echo "$COMMAND_EXIT_STATUS" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-status
+  echo "$COMMAND_EXIT_STATUS" | tee -a $STATUS_FILE
   
   await_for_ready
   
@@ -159,23 +167,23 @@ then
   
   print_log "$CORRELATION_ID - Done tracking continuously"
   
-  rm $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID
+  rm $TRACKING_FILE
 else
-  touch $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID
-  touch $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-ready
-  mkfifo $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-input
+  touch $TRACKING_FILE
+  touch $READY_FILE
+  mkfifo $INPUT_FIFO
   
   print_log "$CORRELATION_ID - Running synchronous command..."
-  eval "$COMMAND" > >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-output) 2> >(tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-error >&2) &
+  eval "$COMMAND" > >(tee -a $OUTPUT_FILE) 2> >(tee -a $ERROR_FILE >&2) &
   COMMAND_PID=$!
-  echo "$COMMAND_PID" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-pid
+  echo "$COMMAND_PID" | tee -a $PID_FILE
   print_log "$CORRELATION_ID - Started process with PID $COMMAND_PID. Waiting for it to end..."
   wait "$COMMAND_PID"
   COMMAND_EXIT_STATUS=$?
   print_log "$CORRELATION_ID - Done execution (status: $COMMAND_EXIT_STATUS)"
   
-  echo "$COMMAND_EXIT_STATUS" | tee -a $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID-status
-  rm $TRACKING_DIRECTORY/wine-bridge-$CORRELATION_ID
+  echo "$COMMAND_EXIT_STATUS" | tee -a $STATUS_FILE
+  rm $TRACKING_FILE
 fi 
 
 echo '-----------------------------'

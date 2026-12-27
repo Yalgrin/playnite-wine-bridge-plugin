@@ -608,6 +608,16 @@ namespace WineBridgePlugin.Patchers
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
+        private static string PrepareInitialDirectory(string initialDir)
+        {
+            var linuxDir = WineUtils.WindowsPathToLinux(initialDir ?? string.Empty);
+            return linuxDir
+                .Replace("\\", "\\\\")
+                .Replace("\"", "\\\"")
+                .Replace("$", "\\$")
+                .Replace("`", "\\`");
+        }
+
         [SuppressMessage("ReSharper", "UnusedMember.Local")]
         private static bool SaveFilePrefix(ref string __result,
             Window owner, string filter, bool promptOverwrite, string initialDir)
@@ -625,7 +635,7 @@ namespace WineBridgePlugin.Patchers
                 }
 
                 var processWithCorrelationId = LinuxProcessStarter.Start(
-                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"save\" \"{filter ?? string.Empty}\" \"{initialDir ?? string.Empty}\"");
+                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"save\" \"{filter ?? string.Empty}\" \"{PrepareInitialDirectory(initialDir)}\"");
                 __result = WineUtils.LinuxPathToWindows(
                     LinuxProcessMonitor.TrackLinuxProcessGetResult(processWithCorrelationId));
                 return false;
@@ -650,7 +660,7 @@ namespace WineBridgePlugin.Patchers
             try
             {
                 var processWithCorrelationId = LinuxProcessStarter.Start(
-                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"directory\" \"\" \"{initialDir ?? string.Empty}\"");
+                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"directory\" \"\" \"{PrepareInitialDirectory(initialDir)}\"");
                 __result = WineUtils.LinuxPathToWindows(
                     LinuxProcessMonitor.TrackLinuxProcessGetResult(processWithCorrelationId));
                 return false;
@@ -680,7 +690,7 @@ namespace WineBridgePlugin.Patchers
                 }
 
                 var processWithCorrelationId = LinuxProcessStarter.Start(
-                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"file-multiple\" \"{filter ?? string.Empty}\" \"{initialDir ?? string.Empty}\"");
+                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"file-multiple\" \"{filter ?? string.Empty}\" \"{PrepareInitialDirectory(initialDir)}\"");
                 var result = LinuxProcessMonitor.TrackLinuxProcessGetResultInLines(processWithCorrelationId);
                 if (result == null)
                 {
@@ -715,7 +725,7 @@ namespace WineBridgePlugin.Patchers
                 }
 
                 var processWithCorrelationId = LinuxProcessStarter.Start(
-                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"file\" \"{filter ?? string.Empty}\" \"{initialDir ?? string.Empty}\"");
+                    $"{WineUtils.OpenFileScriptPathLinux} \"{WineBridgeSettings.FileDirectorySelectionProgram}\" \"file\" \"{filter ?? string.Empty}\" \"{PrepareInitialDirectory(initialDir)}\"");
                 __result = WineUtils.LinuxPathToWindows(
                     LinuxProcessMonitor.TrackLinuxProcessGetResult(processWithCorrelationId));
                 return false;
