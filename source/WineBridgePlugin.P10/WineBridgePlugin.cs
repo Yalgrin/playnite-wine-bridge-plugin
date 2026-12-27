@@ -8,6 +8,7 @@ using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
+using WineBridgePlugin.Integrations.Faugus;
 using WineBridgePlugin.Integrations.Heroic;
 using WineBridgePlugin.Integrations.Lutris;
 using WineBridgePlugin.Integrations.Steam;
@@ -128,6 +129,23 @@ namespace WineBridgePlugin
                     ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_AddLutrisCustomAction"),
                 MenuSection = menuSection,
                 Action = AddLutrisCustomAction
+            };
+
+            yield return AddSeparator(menuSection);
+
+            yield return new GameMenuItem
+            {
+                Description = ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_AddFaugusAction"),
+                MenuSection = menuSection,
+                Action = AddFaugusAction
+            };
+
+            yield return new GameMenuItem
+            {
+                Description =
+                    ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_AddFaugusCustomAction"),
+                MenuSection = menuSection,
+                Action = AddFaugusCustomAction
             };
 
             yield return AddSeparator(menuSection);
@@ -537,14 +555,96 @@ namespace WineBridgePlugin
                     return;
                 }
 
-                var foundGame = HeroicClient.GetInstalledGames().Find(g =>
-                    g.AppId == appIdResult.SelectedString);
+                var foundGame = LutrisClient.GetInstalledGames().Find(g =>
+                    g.LutrisId.ToString() == appIdResult.SelectedString);
                 if (foundGame?.InstallPath != null)
                 {
                     game.InstallDirectory = WineUtils.LinuxPathToWindows(foundGame.InstallPath);
                 }
 
                 AddLutrisWineBridgeAction(game, $"[WB] {nameResult.SelectedString}", appIdResult.SelectedString);
+            }
+        }
+
+        private void AddFaugusAction(GameMenuItemActionArgs args)
+        {
+            var caption =
+                ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_SelectInstalledFaugusGame");
+            var installedGames = FaugusClient.GetInstalledGames();
+            var options = installedGames.ConvertAll(g => new GenericItemOption
+            {
+                Name = g.Name,
+                Description = $"{g.AppId} | {g.Runner}"
+            }).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+            foreach (var game in args.Games)
+            {
+                var mainCaption =
+                    $"{game.Name} - {caption}";
+                var selectedItem = PlayniteApi.Dialogs.ChooseItemWithSearch(options,
+                    str => options.Where(o =>
+                        string.IsNullOrEmpty(str) || o.Name.ToLowerInvariant().Contains(str.ToLowerInvariant()) ||
+                        o.Description.ToLowerInvariant().Contains(str.ToLowerInvariant())).ToList(),
+                    caption: mainCaption);
+                if (selectedItem == null)
+                {
+                    return;
+                }
+
+                var split = Regex.Split(selectedItem.Description, " \\| ");
+                if (split.Length < 1)
+                {
+                    return;
+                }
+
+                var nameResult = PlayniteApi.Dialogs.SelectString(
+                    $"{game.Name} - {ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterActionName")}",
+                    mainCaption, "Play on Linux");
+                if (!nameResult.Result)
+                {
+                    return;
+                }
+
+                var foundGame =
+                    installedGames.Find(g => g.AppId == split[0]);
+                if (foundGame?.InstallPath != null)
+                {
+                    game.InstallDirectory = WineUtils.LinuxPathToWindows(foundGame.InstallPath);
+                }
+
+                AddFaugusWineBridgeAction(game, $"[WB] {nameResult.SelectedString}", split[0]);
+            }
+        }
+
+        private void AddFaugusCustomAction(GameMenuItemActionArgs args)
+        {
+            foreach (var game in args.Games)
+            {
+                var mainCaption =
+                    $"{game.Name} - {ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_AddFaugusCustomAction")}";
+                var appIdResult = PlayniteApi.Dialogs.SelectString(
+                    $"{game.Name} - {ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterFaugusAppId")}",
+                    mainCaption, "");
+                if (!appIdResult.Result)
+                {
+                    return;
+                }
+
+                var nameResult = PlayniteApi.Dialogs.SelectString(
+                    $"{game.Name} - {ResourceProvider.GetString("LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterActionName")}",
+                    mainCaption, "Play on Linux");
+                if (!nameResult.Result)
+                {
+                    return;
+                }
+
+                var foundGame = FaugusClient.GetInstalledGames().Find(g => g.AppId == appIdResult.SelectedString);
+                if (foundGame?.InstallPath != null)
+                {
+                    game.InstallDirectory = WineUtils.LinuxPathToWindows(foundGame.InstallPath);
+                }
+
+                AddFaugusWineBridgeAction(game, $"[WB] {nameResult.SelectedString}", appIdResult.SelectedString);
             }
         }
 
@@ -599,6 +699,11 @@ namespace WineBridgePlugin
         private void AddLutrisWineBridgeAction(Game game, string name, string appId)
         {
             AddWineBridgeAction(game, name, $"{Constants.WineBridgeLutrisPrefix}{appId}", null);
+        }
+
+        private void AddFaugusWineBridgeAction(Game game, string name, string appId)
+        {
+            AddWineBridgeAction(game, name, $"{Constants.WineBridgeFaugusPrefix}{appId}", null);
         }
 
         private void AddWineBridgeAction(Game game, string name, string launchScript, bool asyncAction,

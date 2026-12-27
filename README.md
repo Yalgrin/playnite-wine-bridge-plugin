@@ -26,12 +26,13 @@ was created.
 
 ## Integrations
 
-| Linux launcher |                     Integrated libraries                      | Detecting installed games |                                                                 Installation & uninstallation                                                                  | Launching |
-|:--------------:|:-------------------------------------------------------------:|:-------------------------:|:--------------------------------------------------------------------------------------------------------------------------------------------------------------:|:---------:|
-|     Steam      |                             Steam                             |             ✅             |                                                                               ✅                                                                                |     ✅     |
-|     Heroic     |                    GOG<br/>Amazon<br/>Epic                    |             ✅             | ⚠️ <br/>Cannot install/uninstall from Playnite; it will launch Heroic client for you to do that manually. After it completes Playnite will properly detect it. |     ✅     |
-|     Lutris     | GOG<br/>Amazon<br/>Epic<br/>EA App<br/>Battle.net<br/>Itch.io |             ✅             |     ️⚠️ <br/>Cannot uninstall games from Playnite; it will launch Lutris for you to do that manually. After it completes Playnite will properly detect it.     |     ✅     |
-|    Itch.io     |                            Itch.io                            |             ✅             |                                                                               ✅                                                                                |     ✅     
+| Linux launcher |                     Integrated libraries                      |           Detecting installed games           |                                                                 Installation & uninstallation                                                                  | Launching |
+|:--------------:|:-------------------------------------------------------------:|:---------------------------------------------:|:--------------------------------------------------------------------------------------------------------------------------------------------------------------:|:---------:|
+|     Steam      |                             Steam                             |                      ✅                       |                                                                               ✅                                                                               |    ✅     |
+|     Heroic     |                    GOG<br/>Amazon<br/>Epic                    |                      ✅                       | ⚠️ <br/>Cannot install/uninstall from Playnite; it will launch Heroic client for you to do that manually. After it completes Playnite will properly detect it. |    ✅     |
+|     Lutris     | GOG<br/>Amazon<br/>Epic<br/>EA App<br/>Battle.net<br/>Itch.io |                      ✅                       |     ️⚠️ <br/>Cannot uninstall games from Playnite; it will launch Lutris for you to do that manually. After it completes Playnite will properly detect it.      |    ✅     |
+|    Itch.io     |                            Itch.io                            |                      ✅                       |                                                                               ✅                                                                               |    ✅     |
+|     Faugus     |                  None - custom actions only                   | ✅<br/>For the purpose of custom actions only |                                                                               ❌                                                                               |    ✅     |
 
 ## Planned features
 

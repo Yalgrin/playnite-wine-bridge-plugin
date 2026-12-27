@@ -383,7 +383,7 @@ namespace WineBridgePlugin.Settings
             var dataFolder = Path.Combine(homeFolder, @".var\app\io.itch.itch\config\itch");
             if (Directory.Exists(dataFolder) && File.Exists(Path.Combine(dataFolder, "config.json")))
             {
-                Logger.Debug($"Found flatpak Lutris data folder at {dataFolder}");
+                Logger.Debug($"Found flatpak Itch.io data folder at {dataFolder}");
                 itchIoConfiguration = new LinuxItchIoConfiguration
                 {
                     Type = "Flatpak",
@@ -393,7 +393,86 @@ namespace WineBridgePlugin.Settings
                 return true;
             }
 
-            Logger.Debug($"Could not find flatpak Lutris data folder at: {dataFolder}");
+            Logger.Debug($"Could not find flatpak Itch.io data folder at: {dataFolder}");
+            itchIoConfiguration = null;
+            return false;
+        }
+
+        public static LinuxFaugusConfiguration FaugusConfiguration
+        {
+            get
+            {
+                var homeFolder = HomeFolderWindows;
+                if (homeFolder == null)
+                {
+                    Logger.Debug("Could not find home folder. Going to use a placeholder Faugus configuration.");
+                    return new LinuxFaugusConfiguration
+                    {
+                        Type = "Placeholder",
+                        ExecutablePath = "faugus-launcher",
+                        DataPath = "/home/user/.local/share/faugus-launcher/"
+                    };
+                }
+
+                if (GetNativeFaugusConfiguration(homeFolder, out var nativeConfig))
+                {
+                    return nativeConfig;
+                }
+
+                if (GetFlatpakFaugusConfiguration(homeFolder, out var flatpakConfig))
+                {
+                    return flatpakConfig;
+                }
+
+                Logger.Debug("Did not manage to find Faugus configuration. Going to use a placeholder configuration.");
+                return new LinuxFaugusConfiguration
+                {
+                    Type = "Placeholder",
+                    ExecutablePath = "faugus-launcher",
+                    DataPath = $"{HomeFolderLinux ?? "/home/user"}/.local/share/faugus-launcher/"
+                };
+            }
+        }
+
+        private static bool GetNativeFaugusConfiguration(string homeFolder,
+            out LinuxFaugusConfiguration itchIoConfiguration)
+        {
+            var dataFolder = Path.Combine(homeFolder, @".local\share\faugus-launcher");
+            if (Directory.Exists(dataFolder) && File.Exists(Path.Combine(dataFolder, "games.json")))
+            {
+                Logger.Debug($"Found native Faugus data folder at {dataFolder}");
+                itchIoConfiguration = new LinuxFaugusConfiguration
+                {
+                    Type = "Native",
+                    ExecutablePath = "faugus-launcher",
+                    DataPath = WineUtils.WindowsPathToLinux(dataFolder)
+                };
+                return true;
+            }
+
+            Logger.Debug($"Could not find native Faugus data folder at: {dataFolder}");
+            itchIoConfiguration = null;
+            return false;
+        }
+
+        private static bool GetFlatpakFaugusConfiguration(string homeFolder,
+            out LinuxFaugusConfiguration itchIoConfiguration)
+        {
+            var dataFolder =
+                Path.Combine(homeFolder, @".var\app\io.github.Faugus.faugus-launcher\data\faugus-launcher");
+            if (Directory.Exists(dataFolder) && File.Exists(Path.Combine(dataFolder, "games.json")))
+            {
+                Logger.Debug($"Found flatpak Faugus data folder at {dataFolder}");
+                itchIoConfiguration = new LinuxFaugusConfiguration
+                {
+                    Type = "Flatpak",
+                    ExecutablePath = "flatpak run io.github.Faugus.faugus-launcher",
+                    DataPath = WineUtils.WindowsPathToLinux(dataFolder)
+                };
+                return true;
+            }
+
+            Logger.Debug($"Could not find flatpak Faugus data folder at: {dataFolder}");
             itchIoConfiguration = null;
             return false;
         }

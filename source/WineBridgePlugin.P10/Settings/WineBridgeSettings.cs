@@ -103,6 +103,12 @@ namespace WineBridgePlugin.Settings
         public static string ItchIoExecutablePathLinux => WineBridgePlugin.Settings?.ItchIoExecutablePathLinux ??
                                                           DefaultSettingFinder.ItchIoConfiguration.ExecutablePath;
 
+        public static string FaugusDataPathLinux => WineBridgePlugin.Settings?.FaugusDataPathLinux ??
+                                                    DefaultSettingFinder.FaugusConfiguration.DataPath;
+
+        public static string FaugusExecutablePathLinux => WineBridgePlugin.Settings?.FaugusExecutablePathLinux ??
+                                                          DefaultSettingFinder.FaugusConfiguration.ExecutablePath;
+
         public static List<WineBridgeEmulatorConfig> EmulatorConfigs =>
             WineBridgePlugin.Settings?.EmulatorConfigs?.ToList() ??
             new List<WineBridgeEmulatorConfig>();

@@ -8,7 +8,12 @@
              mc:Ignorable="d"
              d:DesignHeight="400" d:DesignWidth="600"
              d:DataContext="{d:DesignInstance settings:WineBridgePluginSettingsViewModel}">
-    <StackPanel Margin="20" CanVerticallyScroll="True" CanHorizontallyScroll="True">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
         <TextBlock VerticalAlignment="Center">
             <Hyperlink NavigateUri="https://github.com/Yalgrin/playnite-wine-bridge-plugin/wiki"
                        Command="{x:Static cmd:Commands.NavigateUrlCommand}"
@@ -17,9 +22,9 @@
             </Hyperlink>
         </TextBlock>
 
-        <TabControl Margin="0, 10, 0, 0">
+        <TabControl Grid.Row="1" Margin="0, 10, 0, 0">
             <TabItem Header="{DynamicResource LOC_Yalgrin_WineBridge_Settings_Tab_Paths}">
-                <ScrollViewer>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="10" CanVerticallyScroll="True" CanHorizontallyScroll="True">
                         <StackPanel Orientation="Horizontal" Margin="0,15,5,0" HorizontalAlignment="Left">
                             <TextBlock Text="{DynamicResource LOC_Yalgrin_WineBridge_Settings_TrackingDirectoryLinux}"
@@ -96,6 +101,24 @@
                                 Text="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ItchIoExecutablePathLinux}"
                                 MinWidth="200" VerticalAlignment="Center" />
                             <TextBox Text="{Binding Settings.ItchIoExecutablePathLinux}" MinWidth="350" MaxWidth="350" />
+                        </StackPanel>
+
+                        <Separator Margin="0, 25, 0, 10" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,15,5,0" HorizontalAlignment="Left">
+                            <TextBlock Text="{DynamicResource LOC_Yalgrin_WineBridge_Settings_FaugusDataPathLinux}"
+                                       MinWidth="200" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding Settings.FaugusDataPathLinux}" MinWidth="350" MaxWidth="350" />
+                            <Button HorizontalAlignment="Right" Margin="5, 0, 0, 0"
+                                    Command="{Binding AutoDetectFaugus}"
+                                    Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_AutoDetect}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,15,5,0" HorizontalAlignment="Left">
+                            <TextBlock
+                                Text="{DynamicResource LOC_Yalgrin_WineBridge_Settings_FaugusExecutablePathLinux}"
+                                MinWidth="200" VerticalAlignment="Center" />
+                            <TextBox Text="{Binding Settings.FaugusExecutablePathLinux}" MinWidth="350" MaxWidth="350" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -345,6 +368,6 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
-    </StackPanel>
+    </Grid>
 
 </UserControl>

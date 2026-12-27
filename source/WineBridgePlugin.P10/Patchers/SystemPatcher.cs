@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using Playnite.SDK;
+using WineBridgePlugin.Integrations.Faugus;
 using WineBridgePlugin.Integrations.Heroic;
 using WineBridgePlugin.Integrations.Lutris;
 using WineBridgePlugin.Integrations.Steam;
@@ -259,6 +260,16 @@ namespace WineBridgePlugin.Patchers
                 }
             }
 
+            if (fileName == Constants.DummyFaugusExe)
+            {
+                var process = LinuxProcessStarter.Start(__instance,
+                        $"{WineBridgeSettings.FaugusExecutablePathLinux} " +
+                        __instance.StartInfo.Arguments)
+                    .ScriptProcess;
+                __result = process != null;
+                return false;
+            }
+
             if (WineBridgeSettings.ItchIoIntegrationEnabled)
             {
                 if (fileName == Constants.DummyItchButlerExe)
@@ -356,6 +367,14 @@ namespace WineBridgePlugin.Patchers
             {
                 var process = LinuxProcessStarter.Start(__instance,
                         $"xdg-open \"{__instance.StartInfo.FileName} {__instance.StartInfo.Arguments}\"")
+                    .ScriptProcess;
+                __result = process != null;
+                return false;
+            }
+
+            if (fileName.StartsWith(Constants.WineBridgeFaugusPrefix))
+            {
+                var process = FaugusProcessStarter.Start(fileName.Substring(Constants.WineBridgeFaugusPrefix.Length))
                     .ScriptProcess;
                 __result = process != null;
                 return false;

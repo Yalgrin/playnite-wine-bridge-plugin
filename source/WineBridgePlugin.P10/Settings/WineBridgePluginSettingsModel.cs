@@ -46,6 +46,9 @@ namespace WineBridgePlugin.Settings
         private string _itchIoDataPathLinux;
         private string _itchIoExecutablePathLinux;
 
+        private string _faugusDataPathLinux;
+        private string _faugusExecutablePathLinux;
+
         private ObservableCollection<WineBridgeEmulatorConfig> _emulatorConfigs;
 
         private bool _debugLoggingEnabled;
@@ -215,6 +218,18 @@ namespace WineBridgePlugin.Settings
             set => SetValue(ref _itchIoExecutablePathLinux, value);
         }
 
+        public string FaugusDataPathLinux
+        {
+            get => _faugusDataPathLinux;
+            set => SetValue(ref _faugusDataPathLinux, value);
+        }
+
+        public string FaugusExecutablePathLinux
+        {
+            get => _faugusExecutablePathLinux;
+            set => SetValue(ref _faugusExecutablePathLinux, value);
+        }
+
         public ObservableCollection<WineBridgeEmulatorConfig> EmulatorConfigs
         {
             get => _emulatorConfigs;
@@ -307,6 +322,7 @@ namespace WineBridgePlugin.Settings
         public ICommand AutoDetectHeroic { get; private set; }
         public ICommand AutoDetectLutris { get; private set; }
         public ICommand AutoDetectItchIo { get; private set; }
+        public ICommand AutoDetectFaugus { get; private set; }
         public ICommand AddEmulatorConfig { get; private set; }
         public ICommand RemoveEmulatorConfig { get; private set; }
 
@@ -330,6 +346,7 @@ namespace WineBridgePlugin.Settings
             AutoDetectHeroic = new RelayCommand(DoAutoDetectHeroic);
             AutoDetectLutris = new RelayCommand(DoAutoDetectLutris);
             AutoDetectItchIo = new RelayCommand(DoAutoDetectItchIo);
+            AutoDetectFaugus = new RelayCommand(DoAutoDetectFaugus);
             AddEmulatorConfig = new RelayCommand(() =>
             {
                 Logger.Debug("Adding a new emulator config...");
@@ -407,6 +424,16 @@ namespace WineBridgePlugin.Settings
                 {
                     Settings.ItchIoDataPathLinux = foundConfiguration.DataPath;
                     Settings.ItchIoExecutablePathLinux = foundConfiguration.ExecutablePath;
+                }
+            }
+
+            if (Settings.FaugusDataPathLinux == null || Settings.FaugusExecutablePathLinux == null)
+            {
+                var foundConfiguration = DefaultSettingFinder.FaugusConfiguration;
+                if (foundConfiguration != null)
+                {
+                    Settings.FaugusDataPathLinux = foundConfiguration.DataPath;
+                    Settings.FaugusExecutablePathLinux = foundConfiguration.ExecutablePath;
                 }
             }
         }
@@ -560,6 +587,38 @@ namespace WineBridgePlugin.Settings
 
             Settings.ItchIoDataPathLinux = foundConfiguration.DataPath;
             Settings.ItchIoExecutablePathLinux = foundConfiguration.ExecutablePath;
+        }
+
+        private void DoAutoDetectFaugus()
+        {
+            var foundConfiguration = DefaultSettingFinder.FaugusConfiguration;
+
+            if (Settings.FaugusDataPathLinux == foundConfiguration.DataPath &&
+                Settings.FaugusExecutablePathLinux == foundConfiguration.ExecutablePath)
+            {
+                _plugin.PlayniteApi.Dialogs.ShowMessage(
+                    ResourceProvider.GetString("LOC_Yalgrin_WineBridge_Messages_DetectedTheSameConfiguration"), "",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var messageBoxResult = _plugin.PlayniteApi.Dialogs.ShowMessage(string.Format(
+                    ResourceProvider.GetString("LOC_Yalgrin_WineBridge_Messages_DoYouWantToReplaceConfig"),
+                    GetFoundConfigurationTypeMsg(foundConfiguration.Type),
+                    foundConfiguration.DataPath,
+                    foundConfiguration.ExecutablePath,
+                    Settings.FaugusDataPathLinux,
+                    Settings.FaugusExecutablePathLinux),
+                ResourceProvider.GetString("LOC_Yalgrin_WineBridge_Messages_DoYouWantToReplaceConfig_Caption"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+            if (messageBoxResult != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            Settings.FaugusDataPathLinux = foundConfiguration.DataPath;
+            Settings.FaugusExecutablePathLinux = foundConfiguration.ExecutablePath;
         }
 
         private static string GetFoundConfigurationTypeMsg(string type)

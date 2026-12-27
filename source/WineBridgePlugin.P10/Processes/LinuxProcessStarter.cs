@@ -38,7 +38,8 @@ namespace WineBridgePlugin.Processes
             var pidTrackingFile = $"{processTrackingFile}-pid";
             var readyTrackingFile = $"{processTrackingFile}-ready";
 
-            if (originalProcess?.StartInfo.RedirectStandardInput ?? false)
+            if (WineBridgeSettings.AdvancedProcessIntegration &&
+                (originalProcess?.StartInfo.RedirectStandardInput ?? false))
             {
                 command = $"{command} < {linuxInputTrackingFile}";
             }

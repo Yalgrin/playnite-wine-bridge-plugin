@@ -142,6 +142,8 @@
     <ItemGroup>
         <Compile Include="Commands\Commands.cs"/>
         <Compile Include="Constants.cs"/>
+        <Compile Include="Integrations\Faugus\FaugusClient.cs"/>
+        <Compile Include="Integrations\Faugus\FaugusProcessStarter.cs"/>
         <Compile Include="Integrations\Heroic\HeroicClient.cs"/>
         <Compile Include="Integrations\Heroic\HeroicGamesService.cs"/>
         <Compile Include="Integrations\Heroic\HeroicGameController.cs"/>
@@ -174,6 +176,7 @@
         <Compile Include="Processes\LinuxProcessStarter.cs"/>
         <Compile Include="Processes\WineFifo.cs"/>
         <Compile Include="Settings\DefaultSettingFinder.cs"/>
+        <Compile Include="Settings\LinuxFaugusConfiguration.cs"/>
         <Compile Include="Settings\LinuxHeroicConfiguration.cs"/>
         <Compile Include="Settings\LinuxItchIoConfiguration.cs"/>
         <Compile Include="Settings\LinuxLutrisConfiguration.cs"/>
@@ -185,6 +188,7 @@
         <Compile Include="Settings\WineBridgeSettings.cs"/>
         <Compile Include="Utils\HeroicPlatformExtensions.cs"/>
         <Compile Include="Utils\IconExtractor.cs"/>
+        <Compile Include="Utils\UniversalLoggingPatcher.cs"/>
         <Compile Include="Utils\StringUtils.cs"/>
         <Compile Include="Utils\WineDetector.cs"/>
         <Compile Include="Utils\WineUtils.cs"/>

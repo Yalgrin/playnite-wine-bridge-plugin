@@ -12,6 +12,8 @@
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_AddHeroicCustomAction">Add Heroic custom game action</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_AddLutrisAction">Add Lutris installed game action</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_AddLutrisCustomAction">Add Lutris custom game action</sys:String>
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_AddFaugusAction">Add Faugus installed game action</sys:String>
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_AddFaugusCustomAction">Add Faugus custom game action</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_RemoveAllActions">Remove all actions</sys:String>
 
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterLinuxCommand">Enter Linux command</sys:String>
@@ -24,6 +26,8 @@
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterHeroicRunner">Enter Heroic runner</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_SelectInstalledLutrisGame">Select installed Lutris game</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterLutrisAppId">Enter Lutris AppID</sys:String>
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_SelectInstalledFaugusGame">Select installed Faugus game</sys:String>
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterFaugusAppId">Enter Faugus AppID</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_GameMenuItem_Dialog_EnterActionName">Enter action name</sys:String>
 
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_Instructions">Instructions</sys:String>
@@ -71,6 +75,9 @@ Be warned, it can be a bit unstable!</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_ItchIoIntegrationEnabled">Enable Itch.io integration with Linux client (requires Advanced process integration)</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_ItchIoDataPathLinux">Itch.io data path (Linux)</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_ItchIoExecutablePathLinux">Itch.io executable path (Linux)</sys:String>
+
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_FaugusDataPathLinux">Faugus data path (Linux)</sys:String>
+    <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_FaugusExecutablePathLinux">Faugus executable path (Linux)</sys:String>
 
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_Emulators_AddEmulatorConfig">Add emulator config</sys:String>
     <sys:String x:Key="LOC_Yalgrin_WineBridge_Settings_Emulators_Emulator">Emulator</sys:String>
