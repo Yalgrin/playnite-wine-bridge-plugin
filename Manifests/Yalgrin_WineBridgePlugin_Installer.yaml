@@ -142,3 +142,13 @@ Packages:
     PackageUrl: https://github.com/Yalgrin/playnite-wine-bridge-plugin/releases/download/0.5.8/Yalgrin_WineBridgePlugin_0_5_8.pext
     Changelog:
       - Fixed Playnite Achievements not loading
+  - Version: 0.6.0
+    RequiredApiVersion: 6.11.0
+    ReleaseDate: 2026-12-30
+    PackageUrl: https://github.com/Yalgrin/playnite-wine-bridge-plugin/releases/download/0.6.0/Yalgrin_WineBridgePlugin_0_6_0.pext
+    Changelog:
+      - Added Faugus launcher integration - no plugin integration, custom actions only
+      - Added Heroic 3 Beta support - fully integrated Steam and Itch.io plugins, Humble is supported only by custom actions. Since Heroic itself is in beta phase, it can be a bit flakey, but hopefully no changes will be required to support the stable release.
+      - Upgraded Harmony to version 3
+      - Slight fixes to script execution and process management
+      - Added "Legacy Steam Runtime" to excluded Steam apps, so that it no longers gets imported by Steam plugin
