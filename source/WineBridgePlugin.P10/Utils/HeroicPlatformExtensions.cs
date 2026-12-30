@@ -14,6 +14,12 @@ namespace WineBridgePlugin.Utils
                     return HeroicPlatform.Amazon;
                 case "legendary":
                     return HeroicPlatform.Epic;
+                case "steam":
+                    return HeroicPlatform.Steam;
+                case "itchio":
+                    return HeroicPlatform.ItchIo;
+                case "humble-bundle":
+                    return HeroicPlatform.Humble;
                 default:
                     return HeroicPlatform.Custom;
             }
@@ -29,6 +35,12 @@ namespace WineBridgePlugin.Utils
                     return "nile";
                 case HeroicPlatform.Epic:
                     return "legendary";
+                case HeroicPlatform.Steam:
+                    return "steam";
+                case HeroicPlatform.ItchIo:
+                    return "itchio";
+                case HeroicPlatform.Humble:
+                    return "humble-bundle";
                 case HeroicPlatform.Custom:
                 default:
                     return "sideload";

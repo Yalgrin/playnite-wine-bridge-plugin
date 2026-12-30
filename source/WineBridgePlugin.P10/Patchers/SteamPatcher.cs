@@ -8,6 +8,7 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using SteamKit2;
+using WineBridgePlugin.Integrations.Heroic;
 using WineBridgePlugin.Integrations.Steam;
 using WineBridgePlugin.Models;
 using WineBridgePlugin.Processes;
@@ -44,8 +45,10 @@ namespace WineBridgePlugin.Patchers
                 var steamType = assembly.GetType("SteamLibrary.Steam");
                 var steamPlayControllerType = assembly.GetType("SteamLibrary.SteamPlayController");
                 var localServiceType = AccessTools.TypeByName("SteamLibrary.Services.SteamLocalService");
+                var libraryType = assembly.GetType("SteamLibrary.SteamLibrary");
 
-                if (steamType == null || steamPlayControllerType == null || localServiceType == null)
+                if (steamType == null || steamPlayControllerType == null || localServiceType == null ||
+                    libraryType == null)
                 {
                     Logger.Warn("Failed to find SteamLibrary classes!");
                     State = PatchingState.MissingClasses;
@@ -57,10 +60,18 @@ namespace WineBridgePlugin.Patchers
                 var clientPathMethod = steamType.GetProperty("ClientExecPath")?.GetGetMethod();
                 var playMethod = steamPlayControllerType.GetMethod("Play");
                 var disposeMethod = steamPlayControllerType.GetMethod("Dispose");
-                var getInstalledGamesMethod = AccessTools.Method(localServiceType, "GetInstalledGamesFromFolder");
+                var getInstalledGamesFromFolderMethod =
+                    AccessTools.Method(localServiceType, "GetInstalledGamesFromFolder");
+                var getInstalledGamesMethod = AccessTools.Method(localServiceType, "GetInstalledGames");
+
+                var getInstallActionsMethod = libraryType.GetMethod("GetInstallActions");
+                var getUninstallActionsMethod = libraryType.GetMethod("GetUninstallActions");
+                var getPlayActionsMethod = libraryType.GetMethod("GetPlayActions");
 
                 if (isInstalledMethod == null || installPathMethod == null || clientPathMethod == null ||
-                    playMethod == null || disposeMethod == null || getInstalledGamesMethod == null)
+                    playMethod == null || disposeMethod == null || getInstalledGamesFromFolderMethod == null ||
+                    getInstallActionsMethod == null ||
+                    getUninstallActionsMethod == null || getPlayActionsMethod == null | getInstalledGamesMethod == null)
                 {
                     Logger.Warn("Failed to find SteamLibrary methods!");
                     State = PatchingState.MissingClasses;
@@ -86,8 +97,28 @@ namespace WineBridgePlugin.Patchers
 
                 var localServiceInstalledGamesPostfix =
                     AccessTools.Method(typeof(SteamLocalServicePatches), "GetInstalledGamesFromFolderPostfix");
-                HarmonyPatcher.HarmonyInstance.Patch(getInstalledGamesMethod,
+                HarmonyPatcher.HarmonyInstance.Patch(getInstalledGamesFromFolderMethod,
                     postfix: new HarmonyMethod(localServiceInstalledGamesPostfix));
+
+                var getInstallActionsPrefix =
+                    AccessTools.Method(typeof(SteamLibraryPatches), "GetInstallActionsPrefix");
+                HarmonyPatcher.HarmonyInstance.Patch(getInstallActionsMethod,
+                    prefix: new HarmonyMethod(getInstallActionsPrefix));
+                var getUninstallActionsPrefix =
+                    AccessTools.Method(typeof(SteamLibraryPatches), "GetUninstallActionsPrefix");
+                HarmonyPatcher.HarmonyInstance.Patch(getUninstallActionsMethod,
+                    prefix: new HarmonyMethod(getUninstallActionsPrefix));
+                var getPlayActionsPrefix =
+                    AccessTools.Method(typeof(SteamLibraryPatches), "GetPlayActionsPrefix");
+                HarmonyPatcher.HarmonyInstance.Patch(getPlayActionsMethod,
+                    prefix: new HarmonyMethod(getPlayActionsPrefix));
+                var getInstalledGamesPrefix =
+                    AccessTools.Method(typeof(SteamLibraryPatches), "GetInstalledGamesPrefix");
+                var getInstalledGamesPostfix =
+                    AccessTools.Method(typeof(SteamLibraryPatches), "GetInstalledGamesPostfix");
+                HarmonyPatcher.HarmonyInstance.Patch(getInstalledGamesMethod,
+                    prefix: new HarmonyMethod(getInstalledGamesPrefix),
+                    postfix: new HarmonyMethod(getInstalledGamesPostfix));
 
                 Logger.Info("Steam methods patched successfully!");
                 State = PatchingState.Patched;
@@ -105,7 +136,7 @@ namespace WineBridgePlugin.Patchers
         [SuppressMessage("ReSharper", "UnusedMember.Local")]
         private static bool IsInstalledPrefix([SuppressMessage("ReSharper", "InconsistentNaming")] ref bool __result)
         {
-            if (!WineBridgeSettings.SteamIntegrationEnabled)
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
             {
                 return true;
             }
@@ -119,7 +150,7 @@ namespace WineBridgePlugin.Patchers
             [SuppressMessage("ReSharper", "InconsistentNaming")]
             ref string __result)
         {
-            if (!WineBridgeSettings.SteamIntegrationEnabled)
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
             {
                 return true;
             }
@@ -139,7 +170,7 @@ namespace WineBridgePlugin.Patchers
             [SuppressMessage("ReSharper", "InconsistentNaming")]
             ref string __result)
         {
-            if (!WineBridgeSettings.SteamIntegrationEnabled)
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
             {
                 return true;
             }
@@ -173,13 +204,13 @@ namespace WineBridgePlugin.Patchers
         [SuppressMessage("ReSharper", "UnusedMember.Local")]
         private static bool PlayPrefix([SuppressMessage("ReSharper", "InconsistentNaming")] PlayController __instance)
         {
-            if (!WineBridgeSettings.SteamIntegrationEnabled)
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
             {
                 return true;
             }
 
-            var gameId = AccessTools.Field(__instance.GetType(), "gameId").GetValue(__instance) as GameID;
-            var api = AccessTools.Field(__instance.GetType(), "playniteAPI").GetValue(__instance) as IPlayniteAPI;
+            var gameId = AccessTools.Field(__instance.GetType(), "gameId")?.GetValue(__instance) as GameID;
+            var api = AccessTools.Field(__instance.GetType(), "playniteAPI")?.GetValue(__instance) as IPlayniteAPI;
 
             __instance.Dispose();
 
@@ -251,6 +282,201 @@ namespace WineBridgePlugin.Patchers
             }
 
             __result = resultCopy;
+        }
+    }
+
+    internal static class SteamLibraryPatches
+    {
+        [SuppressMessage("ReSharper", "UnusedMember.Local")]
+        private static bool GetInstallActionsPrefix(
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            LibraryPlugin __instance,
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            ref IEnumerable<InstallController> __result, GetInstallActionsArgs args)
+        {
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
+            {
+                return true;
+            }
+
+            __result = GetInstallActions(__instance, args);
+            return false;
+        }
+
+        private static IEnumerable<InstallController> GetInstallActions(LibraryPlugin libraryPlugin,
+            GetInstallActionsArgs args)
+        {
+            if (args.Game.PluginId != libraryPlugin.Id)
+            {
+                yield break;
+            }
+
+            if (WineBridgeSettings.SteamIntegrationEnabled)
+            {
+                var installController = AccessTools.TypeByName("SteamLibrary.SteamInstallController");
+                if (installController != null)
+                {
+                    var constructor = AccessTools.Constructor(installController, new[] { typeof(Game) });
+                    if (constructor != null)
+                    {
+                        yield return (InstallController)constructor.Invoke(new object[] { args.Game });
+                    }
+                }
+            }
+
+            if (WineBridgeSettings.HeroicSteamIntegrationEnabled)
+            {
+                yield return new HeroicInstallController(args.Game, HeroicPlatform.Steam);
+            }
+        }
+
+        [SuppressMessage("ReSharper", "UnusedMember.Local")]
+        private static bool GetUninstallActionsPrefix(
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            LibraryPlugin __instance,
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            ref IEnumerable<UninstallController> __result, GetUninstallActionsArgs args)
+        {
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
+            {
+                return true;
+            }
+
+            __result = GetUninstallActions(__instance, args);
+            return false;
+        }
+
+        private static IEnumerable<UninstallController> GetUninstallActions(LibraryPlugin libraryPlugin,
+            GetUninstallActionsArgs args)
+        {
+            if (args.Game.PluginId != libraryPlugin.Id)
+            {
+                yield break;
+            }
+
+            var installedOnHeroic = WineBridgeSettings.HeroicSteamIntegrationEnabled &&
+                                    HeroicGamesService.IsGameInstalled(args.Game, HeroicPlatform.Steam);
+
+            if (WineBridgeSettings.SteamIntegrationEnabled && !installedOnHeroic)
+            {
+                var uninstallController = AccessTools.TypeByName("SteamLibrary.SteamUninstallController");
+                if (uninstallController != null)
+                {
+                    var constructor = AccessTools.Constructor(uninstallController, new[] { typeof(Game) });
+                    if (constructor != null)
+                    {
+                        yield return (UninstallController)constructor.Invoke(new object[] { args.Game });
+                    }
+                }
+            }
+
+            if (WineBridgeSettings.HeroicSteamIntegrationEnabled && installedOnHeroic)
+            {
+                yield return new HeroicUninstallController(args.Game, HeroicPlatform.Steam);
+            }
+        }
+
+        [SuppressMessage("ReSharper", "UnusedMember.Local")]
+        private static bool GetPlayActionsPrefix(
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            LibraryPlugin __instance,
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            ref IEnumerable<PlayController> __result,
+            GetPlayActionsArgs args)
+        {
+            if (!WineBridgeSettings.AnySteamIntegrationEnabled)
+            {
+                return true;
+            }
+
+            __result = GetPlayActions(__instance, args);
+            return false;
+        }
+
+        private static IEnumerable<PlayController> GetPlayActions(LibraryPlugin libraryPlugin, GetPlayActionsArgs args)
+        {
+            if (args.Game.PluginId != libraryPlugin.Id)
+            {
+                yield break;
+            }
+
+            if (WineBridgeSettings.SteamIntegrationEnabled)
+            {
+                var playController = AccessTools.TypeByName("SteamLibrary.SteamPlayController");
+                if (playController != null)
+                {
+                    var settingsViewModelProperty = AccessTools.Property(libraryPlugin.GetType(), "SettingsViewModel");
+                    var settingsViewModel = settingsViewModelProperty?.GetValue(libraryPlugin);
+                    var settingsProperty = settingsViewModel != null
+                        ? AccessTools.Property(settingsViewModel.GetType(), "Settings")
+                        : null;
+
+                    if (settingsProperty != null)
+                    {
+                        var constructor = AccessTools.Constructor(playController,
+                            new[] { typeof(Game), settingsProperty.PropertyType, typeof(IPlayniteAPI) });
+                        if (constructor != null)
+                        {
+                            yield return (PlayController)constructor.Invoke(new[]
+                                { args.Game, settingsProperty.GetValue(settingsViewModel), API.Instance });
+                        }
+                    }
+                }
+            }
+
+            if (WineBridgeSettings.HeroicSteamIntegrationEnabled &&
+                HeroicGamesService.IsGameInstalled(args.Game, HeroicPlatform.Steam))
+            {
+                yield return new HeroicPlayController(args.Game, HeroicPlatform.Steam);
+            }
+        }
+
+        [SuppressMessage("ReSharper", "UnusedMember.Local")]
+        private static bool GetInstalledGamesPrefix(
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            ref Dictionary<string, GameMetadata> __result)
+        {
+            if (WineBridgeSettings.SteamIntegrationEnabled || !WineBridgeSettings.HeroicSteamIntegrationEnabled)
+            {
+                return true;
+            }
+
+            var result = new Dictionary<string, GameMetadata>();
+            if (WineBridgeSettings.HeroicSteamIntegrationEnabled)
+            {
+                HeroicGamesService.GetInstalledGames(HeroicPlatform.Steam)
+                    .ForEach(game => result.Add(game.Key, game.Value));
+            }
+
+            __result = result;
+            return false;
+        }
+
+        [SuppressMessage("ReSharper", "UnusedMember.Local")]
+        private static void GetInstalledGamesPostfix(
+            [SuppressMessage("ReSharper", "InconsistentNaming")]
+            ref Dictionary<string, GameMetadata> __result)
+        {
+            if (!WineBridgeSettings.SteamIntegrationEnabled)
+            {
+                return;
+            }
+
+            var result = new Dictionary<string, GameMetadata>();
+            if (WineBridgeSettings.HeroicSteamIntegrationEnabled)
+            {
+                HeroicGamesService.GetInstalledGames(HeroicPlatform.Steam)
+                    .ForEach(game => result.Add(game.Key, game.Value));
+            }
+
+            __result?.ForEach(game =>
+            {
+                if (!result.ContainsKey(game.Key))
+                {
+                    result.Add(game.Key, game.Value);
+                }
+            });
+            __result = result;
         }
     }
 }

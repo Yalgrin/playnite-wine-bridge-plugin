@@ -33,8 +33,8 @@
         <WarningLevel>4</WarningLevel>
     </PropertyGroup>
     <ItemGroup>
-        <Reference Include="0Harmony, Version=2.4.2.0, Culture=neutral, processorArchitecture=MSIL">
-            <HintPath>..\..\packages\Lib.Harmony.2.4.2\lib\net452\0Harmony.dll</HintPath>
+        <Reference Include="0Harmony, Version=3.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+            <HintPath>..\..\packages\Lib.Harmony.3.0.0-rc.13\lib\net452\0Harmony.dll</HintPath>
         </Reference>
         <Reference Include="Microsoft.Data.Sqlite, Version=1.1.1.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
             <HintPath>..\..\packages\Microsoft.Data.Sqlite.1.1.1\lib\net451\Microsoft.Data.Sqlite.dll</HintPath>
@@ -145,6 +145,7 @@
         <Compile Include="Integrations\Faugus\FaugusClient.cs"/>
         <Compile Include="Integrations\Faugus\FaugusProcessStarter.cs"/>
         <Compile Include="Integrations\Heroic\HeroicClient.cs"/>
+        <Compile Include="Integrations\Heroic\HeroicLibraryClient.cs"/>
         <Compile Include="Integrations\Heroic\HeroicGamesService.cs"/>
         <Compile Include="Integrations\Heroic\HeroicGameController.cs"/>
         <Compile Include="Integrations\Heroic\HeroicProcessStarter.cs"/>

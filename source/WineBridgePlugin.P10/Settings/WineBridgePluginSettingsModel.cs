@@ -30,6 +30,8 @@ namespace WineBridgePlugin.Settings
         private bool _heroicGogIntegrationEnabled;
         private bool _heroicAmazonIntegrationEnabled;
         private bool _heroicEpicIntegrationEnabled;
+        private bool _heroicSteamIntegrationEnabled;
+        private bool _heroicItchIoIntegrationEnabled;
         private string _heroicDataPathLinux;
         private string _heroicExecutablePathLinux;
 
@@ -138,6 +140,18 @@ namespace WineBridgePlugin.Settings
         {
             get => _heroicEpicIntegrationEnabled;
             set => SetValue(ref _heroicEpicIntegrationEnabled, value);
+        }
+
+        public bool HeroicSteamIntegrationEnabled
+        {
+            get => _heroicSteamIntegrationEnabled;
+            set => SetValue(ref _heroicSteamIntegrationEnabled, value);
+        }
+
+        public bool HeroicItchIoIntegrationEnabled
+        {
+            get => _heroicItchIoIntegrationEnabled;
+            set => SetValue(ref _heroicItchIoIntegrationEnabled, value);
         }
 
         public string HeroicDataPathLinux

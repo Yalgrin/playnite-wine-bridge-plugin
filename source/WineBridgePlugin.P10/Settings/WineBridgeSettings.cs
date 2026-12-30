@@ -45,7 +45,9 @@ namespace WineBridgePlugin.Settings
 
         public static bool AnyHeroicIntegrationEnabled => HeroicGogIntegrationEnabled ||
                                                           HeroicAmazonIntegrationEnabled ||
-                                                          HeroicEpicIntegrationEnabled;
+                                                          HeroicEpicIntegrationEnabled ||
+                                                          HeroicSteamIntegrationEnabled ||
+                                                          HeroicItchIoIntegrationEnabled;
 
         public static bool HeroicGogIntegrationEnabled =>
             WineBridgePlugin.Settings?.HeroicGogIntegrationEnabled ?? false;
@@ -55,6 +57,12 @@ namespace WineBridgePlugin.Settings
 
         public static bool HeroicEpicIntegrationEnabled =>
             WineBridgePlugin.Settings?.HeroicEpicIntegrationEnabled ?? false;
+
+        public static bool HeroicSteamIntegrationEnabled =>
+            WineBridgePlugin.Settings?.HeroicSteamIntegrationEnabled ?? false;
+
+        public static bool HeroicItchIoIntegrationEnabled =>
+            WineBridgePlugin.Settings?.HeroicItchIoIntegrationEnabled ?? false;
 
         public static string HeroicDataPathLinux => WineBridgePlugin.Settings?.HeroicDataPathLinux ??
                                                     DefaultSettingFinder.HeroicConfiguration.DataPath;
@@ -121,6 +129,9 @@ namespace WineBridgePlugin.Settings
         public static bool ForceLoadFailedPluginsEnabled =>
             WineBridgePlugin.Settings?.ForceLoadFailedPluginsEnabled ?? false;
 
+        public static bool AnySteamIntegrationEnabled =>
+            SteamIntegrationEnabled || HeroicSteamIntegrationEnabled;
+
         public static bool AnyGogIntegrationEnabled =>
             LutrisGogIntegrationEnabled || HeroicGogIntegrationEnabled;
 
@@ -131,6 +142,6 @@ namespace WineBridgePlugin.Settings
             LutrisEpicIntegrationEnabled || HeroicEpicIntegrationEnabled;
 
         public static bool AnyItchIoIntegrationEnabled =>
-            LutrisItchIoIntegrationEnabled || ItchIoIntegrationEnabled;
+            LutrisItchIoIntegrationEnabled || HeroicItchIoIntegrationEnabled || ItchIoIntegrationEnabled;
     }
 }

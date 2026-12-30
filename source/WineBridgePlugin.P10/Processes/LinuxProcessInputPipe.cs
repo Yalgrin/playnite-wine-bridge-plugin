@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Playnite.SDK;
 using WineBridgePlugin.Settings;
-using WineBridgePlugin.Utils;
 
 namespace WineBridgePlugin.Processes
 {
@@ -17,6 +16,7 @@ namespace WineBridgePlugin.Processes
         public CancellationToken Token => TokenSource.Token;
 
         private CancellationTokenSource TokenSource { get; } = new CancellationTokenSource();
+        private CancellationTokenRegistration _processTokenRegistration;
 
         private AnonymousPipeClientStream ReadStream { get; }
         private string FifoPath { get; }
@@ -41,17 +41,23 @@ namespace WineBridgePlugin.Processes
                 throw new InvalidOperationException("LinuxProcessInputPipe has already been started.");
             }
 
+            var cancellationToken = TokenSource.Token;
+            if (processToken.CanBeCanceled)
+            {
+                _processTokenRegistration = processToken.Register(CancelTokenSource);
+            }
+
             _runTask = Task.Run(async () =>
             {
                 try
                 {
                     for (var i = 0; i < 100; i++)
                     {
-                        processToken.ThrowIfCancellationRequested();
+                        cancellationToken.ThrowIfCancellationRequested();
 
                         try
                         {
-                            await RedirectReadStreamToFifo(processToken);
+                            await RedirectReadStreamToFifo(cancellationToken);
 
                             if (WineBridgeSettings.DebugLoggingEnabled)
                             {
@@ -67,8 +73,15 @@ namespace WineBridgePlugin.Processes
                                 Logger.Warn($"FIFO file not found: {FifoPath}");
                             }
 
-                            await Task.Delay(100, processToken).ConfigureAwait(false);
+                            await Task.Delay(100, cancellationToken).ConfigureAwait(false);
                         }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    if (WineBridgeSettings.DebugLoggingEnabled)
+                    {
+                        Logger.Debug($"Input pipe redirection cancelled for FIFO {FifoPath}!");
                     }
                 }
                 catch (Exception e)
@@ -77,14 +90,14 @@ namespace WineBridgePlugin.Processes
                 }
                 finally
                 {
-                    TokenSource.Cancel();
+                    CancelTokenSource();
                 }
             });
         }
 
         private async Task RedirectReadStreamToFifo(CancellationToken cancellationToken)
         {
-            using (var fs = WineFifo.OpenWriteStream(FifoPath))
+            using (var fs = WineFifo.OpenWriteStream(FifoPath, cancellationToken))
             {
                 try
                 {
@@ -131,7 +144,20 @@ namespace WineBridgePlugin.Processes
                 Logger.Debug($"Stop called for FIFO {FifoPath}.");
             }
 
+            CancelTokenSource();
             CloseStream(ReadStream);
+            CloseStream(WriteStream);
+        }
+
+        private void CancelTokenSource()
+        {
+            try
+            {
+                TokenSource.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         private static void CloseStream(Stream stream)
@@ -161,13 +187,21 @@ namespace WineBridgePlugin.Processes
                 return;
             }
 
-
             if (WineBridgeSettings.DebugLoggingEnabled)
             {
                 Logger.Debug($"Dispose called for FIFO {FifoPath}.");
             }
 
             Stop();
+            try
+            {
+                _processTokenRegistration.Dispose();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, "Failed to dispose process token registration!");
+            }
+
             try
             {
                 TokenSource.Dispose();

@@ -18,6 +18,7 @@ namespace WineBridgePlugin.Processes
         public CancellationToken Token => TokenSource.Token;
 
         private CancellationTokenSource TokenSource { get; } = new CancellationTokenSource();
+        private CancellationTokenRegistration _processTokenRegistration;
         private AnonymousPipeServerStream WriteStream { get; }
         private string FilePath { get; }
         private int PollMs { get; }
@@ -40,7 +41,13 @@ namespace WineBridgePlugin.Processes
 
             if (_runTask != null)
             {
-                throw new InvalidOperationException("LinuxProcessInputPipe has already been started.");
+                throw new InvalidOperationException("LinuxProcessOutputPipe has already been started.");
+            }
+
+            var cancellationToken = TokenSource.Token;
+            if (processToken.CanBeCanceled)
+            {
+                _processTokenRegistration = processToken.Register(CancelTokenSource);
             }
 
             _runTask = Task.Run(async () =>
@@ -50,7 +57,7 @@ namespace WineBridgePlugin.Processes
                     var lastPosition = 0L;
                     var errorCount = 5;
                     var buffer = new byte[16 * 1024];
-                    while (!processToken.IsCancellationRequested)
+                    while (!cancellationToken.IsCancellationRequested)
                     {
                         try
                         {
@@ -58,7 +65,7 @@ namespace WineBridgePlugin.Processes
 
                             try
                             {
-                                await Task.Delay(PollMs, processToken);
+                                await Task.Delay(PollMs, cancellationToken);
                             }
                             catch (TaskCanceledException)
                             {
@@ -100,12 +107,27 @@ namespace WineBridgePlugin.Processes
                         Logger.Debug($"Finished output pipe redirection to file {FilePath}!");
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    if (WineBridgeSettings.DebugLoggingEnabled)
+                    {
+                        Logger.Debug($"Output pipe redirection cancelled for file {FilePath}");
+                    }
+                }
                 catch (Exception e)
                 {
-                    Logger.Error(e, "Failed to redirect the output stream to a Linux file!");
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Error(e, "Failed to redirect the output stream to a Linux file!");
+                    }
+                    else if (WineBridgeSettings.DebugLoggingEnabled)
+                    {
+                        Logger.Debug(e, $"Failed to redirect the output stream to a Linux file {FilePath}!");
+                    }
                 }
                 finally
                 {
+                    CancelTokenSource();
                     CloseStream(WriteStream);
                 }
             });
@@ -175,13 +197,26 @@ namespace WineBridgePlugin.Processes
             {
                 Logger.Debug($"Stop called for file {FilePath}.");
             }
+
+            CancelTokenSource();
+        }
+
+        private void CancelTokenSource()
+        {
+            try
+            {
+                TokenSource.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         private void ThrowIfDisposed()
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(nameof(LinuxProcessInputPipe));
+                throw new ObjectDisposedException(nameof(LinuxProcessOutputPipe));
             }
         }
 
@@ -192,13 +227,32 @@ namespace WineBridgePlugin.Processes
                 return;
             }
 
-
             if (WineBridgeSettings.DebugLoggingEnabled)
             {
                 Logger.Debug($"Dispose called for file {FilePath}.");
             }
 
             Stop();
+            try
+            {
+                _processTokenRegistration.Dispose();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, "Failed to dispose process token registration!");
+            }
+
+            CloseStream(ReadStream);
+            CloseStream(WriteStream);
+            try
+            {
+                TokenSource.Dispose();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e, "Failed to dispose token source!");
+            }
+
             _disposed = true;
             GC.SuppressFinalize(this);
         }

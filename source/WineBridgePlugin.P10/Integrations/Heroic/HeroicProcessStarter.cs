@@ -32,29 +32,25 @@ namespace WineBridgePlugin.Integrations.Heroic
                 throw new Exception("Could not find game installation directory");
             }
 
-            return Start(runner, id, installPath);
+            return Start(runner, CorrectId(id, heroicPlatform), installPath);
         }
 
         public static LinuxProcess Start(Game game, HeroicPlatform platform)
         {
-            var platformId = game.GameId;
-            var gameInstallDirectory = WineUtils.WindowsPathToLinux(game.InstallDirectory);
-            if (gameInstallDirectory == null)
+            var matchingGame = HeroicGamesService.GetInstalledGame(game, platform);
+            var platformId = matchingGame?.AppId ?? game.GameId;
+            var gameInstallDirectory = matchingGame?.InstallPath;
+            if (string.IsNullOrEmpty(gameInstallDirectory))
             {
-                var games = HeroicClient.GetInstalledGames(platform);
-                var matchingGame = games.FirstOrDefault(g => g.AppId == platformId);
-                if (matchingGame != null)
-                {
-                    gameInstallDirectory = matchingGame.InstallPath;
-                }
+                gameInstallDirectory = WineUtils.WindowsPathToLinux(game.InstallDirectory);
             }
 
-            if (gameInstallDirectory == null)
+            if (string.IsNullOrEmpty(gameInstallDirectory))
             {
                 throw new Exception("Could not find game installation directory");
             }
 
-            var process = Start(platform.ToHeroicRunner(), platformId, gameInstallDirectory);
+            var process = Start(platform.ToHeroicRunner(), CorrectId(platformId, platform), gameInstallDirectory);
             return process;
         }
 
@@ -66,10 +62,21 @@ namespace WineBridgePlugin.Integrations.Heroic
                 throw new Exception("Heroic installation path not set.");
             }
 
+            var launchUri = $"heroic://launch?appName={Uri.EscapeDataString(id)}&runner={Uri.EscapeDataString(runner)}";
             return LinuxProcessStarter.Start(
-                $"{executablePath} --no-gui \"heroic://launch?appName={id}&runner={runner}\"",
+                $"{executablePath} --no-gui \"{launchUri}\"",
                 ProcessTrackingMode.Asynchronous,
                 installPath.EscapeRegex());
+        }
+
+        private static string CorrectId(string id, HeroicPlatform platform)
+        {
+            if (platform == HeroicPlatform.ItchIo)
+            {
+                return "itchio-" + id;
+            }
+
+            return id;
         }
     }
 }

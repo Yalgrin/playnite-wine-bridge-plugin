@@ -142,6 +142,18 @@
                         <CheckBox IsChecked="{Binding Settings.HeroicEpicIntegrationEnabled}"
                                   Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_HeroicEpicIntegrationEnabled}"
                                   Margin="0, 15, 0, 0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,15,0,0" HorizontalAlignment="Left">
+                            <CheckBox IsChecked="{Binding Settings.HeroicSteamIntegrationEnabled}"
+                                      Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_HeroicSteamIntegrationEnabled}" />
+                            <TextBlock Margin="5,0" Text="ℹ"
+                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_HeroicSteamIntegrationEnabled_ToolTip}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,15,0,0" HorizontalAlignment="Left">
+                            <CheckBox IsChecked="{Binding Settings.HeroicItchIoIntegrationEnabled}"
+                                      Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_HeroicItchIoIntegrationEnabled}" />
+                            <TextBlock Margin="5,0" Text="ℹ"
+                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_HeroicItchIoIntegrationEnabled_ToolTip}" />
+                        </StackPanel>
 
                         <Separator Margin="0, 25, 0, 10" />
 
@@ -268,8 +280,7 @@
                             <CheckBox IsChecked="{Binding Settings.AdvancedProcessIntegration}"
                                       Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_AdvancedProcessIntegration}" />
                             <TextBlock Margin="5,0" Text="ℹ"
-                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_AdvancedProcessIntegration_ToolTip}">
-                            </TextBlock>
+                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_AdvancedProcessIntegration_ToolTip}" />
                         </StackPanel>
 
                         <Separator Margin="0, 25, 0, 10" />
@@ -281,15 +292,13 @@
                             <CheckBox IsChecked="{Binding Settings.ExtendedErrorLoggingEnabled}"
                                       Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ExtendedErrorLoggingEnabled}" />
                             <TextBlock Margin="5,0" Text="ℹ"
-                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ExtendedErrorLoggingEnabled_ToolTip}">
-                            </TextBlock>
+                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ExtendedErrorLoggingEnabled_ToolTip}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,15,5,0" HorizontalAlignment="Left">
                             <CheckBox IsChecked="{Binding Settings.ForceLoadFailedPluginsEnabled}"
                                       Content="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ForceLoadFailedPluginsEnabled}" />
                             <TextBlock Margin="5,0" Text="ℹ"
-                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ForceLoadFailedPluginsEnabled_ToolTip}">
-                            </TextBlock>
+                                       ToolTip="{DynamicResource LOC_Yalgrin_WineBridge_Settings_ForceLoadFailedPluginsEnabled_ToolTip}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

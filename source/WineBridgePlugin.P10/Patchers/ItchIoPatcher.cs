@@ -8,6 +8,7 @@ using HarmonyLib;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
+using WineBridgePlugin.Integrations.Heroic;
 using WineBridgePlugin.Integrations.Lutris;
 using WineBridgePlugin.Models;
 using WineBridgePlugin.Settings;
@@ -136,7 +137,8 @@ namespace WineBridgePlugin.Patchers
         [SuppressMessage("ReSharper", "UnusedMember.Local")]
         private static bool IsInstalledPrefix([SuppressMessage("ReSharper", "InconsistentNaming")] ref bool __result)
         {
-            if (!WineBridgeSettings.LutrisItchIoIntegrationEnabled && !WineBridgeSettings.ItchIoIntegrationEnabled)
+            if (!WineBridgeSettings.LutrisItchIoIntegrationEnabled &&
+                !WineBridgeSettings.HeroicItchIoIntegrationEnabled && !WineBridgeSettings.ItchIoIntegrationEnabled)
             {
                 return true;
             }
@@ -153,6 +155,16 @@ namespace WineBridgePlugin.Patchers
             if (WineBridgeSettings.ItchIoIntegrationEnabled)
             {
                 var installationPath = WineBridgeSettings.ItchIoDataPathLinux;
+                if (installationPath != null)
+                {
+                    __result = installationPath;
+                    return false;
+                }
+            }
+
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                var installationPath = WineBridgeSettings.HeroicDataPathLinux;
                 if (installationPath != null)
                 {
                     __result = installationPath;
@@ -184,6 +196,12 @@ namespace WineBridgePlugin.Patchers
                 return false;
             }
 
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                __result = Constants.DummyHeroicExe;
+                return false;
+            }
+
             if (WineBridgeSettings.LutrisItchIoIntegrationEnabled)
             {
                 __result = Constants.DummyLutrisExe;
@@ -201,6 +219,16 @@ namespace WineBridgePlugin.Patchers
             if (WineBridgeSettings.ItchIoIntegrationEnabled)
             {
                 var installationPath = WineBridgeSettings.ItchIoDataPathLinux;
+                if (installationPath != null)
+                {
+                    __result = installationPath;
+                    return false;
+                }
+            }
+
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                var installationPath = WineBridgeSettings.HeroicDataPathLinux;
                 if (installationPath != null)
                 {
                     __result = installationPath;
@@ -229,6 +257,16 @@ namespace WineBridgePlugin.Patchers
             if (WineBridgeSettings.ItchIoIntegrationEnabled)
             {
                 var installationPath = WineBridgeSettings.ItchIoDataPathLinux;
+                if (installationPath != null)
+                {
+                    __result = installationPath + "/prereqs/";
+                    return false;
+                }
+            }
+
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                var installationPath = WineBridgeSettings.HeroicDataPathLinux;
                 if (installationPath != null)
                 {
                     __result = installationPath + "/prereqs/";
@@ -332,6 +370,11 @@ namespace WineBridgePlugin.Patchers
                 }
             }
 
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                yield return new HeroicInstallController(args.Game, HeroicPlatform.ItchIo);
+            }
+
             if (WineBridgeSettings.LutrisItchIoIntegrationEnabled)
             {
                 yield return new LutrisInstallController(args.Game, LutrisPlatform.ItchIo);
@@ -362,9 +405,12 @@ namespace WineBridgePlugin.Patchers
                 yield break;
             }
 
-            if (WineBridgeSettings.ItchIoIntegrationEnabled && (!WineBridgeSettings.LutrisItchIoIntegrationEnabled ||
-                                                                !LutrisGamesService.IsGameInstalled(args.Game,
-                                                                    LutrisPlatform.ItchIo)))
+            var installedOnLutris = WineBridgeSettings.LutrisItchIoIntegrationEnabled &&
+                                    LutrisGamesService.IsGameInstalled(args.Game, LutrisPlatform.ItchIo);
+            var installedOnHeroic = WineBridgeSettings.HeroicItchIoIntegrationEnabled &&
+                                    HeroicGamesService.IsGameInstalled(args.Game, HeroicPlatform.ItchIo);
+
+            if (WineBridgeSettings.ItchIoIntegrationEnabled && !installedOnLutris && !installedOnHeroic)
             {
                 var uninstallController = AccessTools.TypeByName("ItchioLibrary.ItchUninstallController");
                 if (uninstallController != null)
@@ -377,9 +423,12 @@ namespace WineBridgePlugin.Patchers
                 }
             }
 
-            if (WineBridgeSettings.LutrisItchIoIntegrationEnabled && (!WineBridgeSettings.ItchIoIntegrationEnabled ||
-                                                                      LutrisGamesService.IsGameInstalled(args.Game,
-                                                                          LutrisPlatform.ItchIo)))
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled && installedOnHeroic)
+            {
+                yield return new HeroicUninstallController(args.Game, HeroicPlatform.ItchIo);
+            }
+
+            if (WineBridgeSettings.LutrisItchIoIntegrationEnabled && installedOnLutris)
             {
                 yield return new LutrisUninstallController(args.Game, LutrisPlatform.ItchIo);
             }
@@ -409,10 +458,12 @@ namespace WineBridgePlugin.Patchers
                 yield break;
             }
 
+            var installedOnLutris = WineBridgeSettings.LutrisItchIoIntegrationEnabled &&
+                                    LutrisGamesService.IsGameInstalled(args.Game, LutrisPlatform.ItchIo);
+            var installedOnHeroic = WineBridgeSettings.HeroicItchIoIntegrationEnabled &&
+                                    HeroicGamesService.IsGameInstalled(args.Game, HeroicPlatform.ItchIo);
 
-            if (WineBridgeSettings.ItchIoIntegrationEnabled && (!WineBridgeSettings.LutrisItchIoIntegrationEnabled ||
-                                                                !LutrisGamesService.IsGameInstalled(args.Game,
-                                                                    LutrisPlatform.ItchIo)))
+            if (WineBridgeSettings.ItchIoIntegrationEnabled && !installedOnLutris && !installedOnHeroic)
             {
                 var uninstallController = AccessTools.TypeByName("ItchioLibrary.ItchPlayController");
                 if (uninstallController != null)
@@ -426,9 +477,12 @@ namespace WineBridgePlugin.Patchers
                 }
             }
 
-            if (WineBridgeSettings.LutrisItchIoIntegrationEnabled && (!WineBridgeSettings.ItchIoIntegrationEnabled ||
-                                                                      LutrisGamesService.IsGameInstalled(args.Game,
-                                                                          LutrisPlatform.ItchIo)))
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled && installedOnHeroic)
+            {
+                yield return new HeroicPlayController(args.Game, HeroicPlatform.ItchIo);
+            }
+
+            if (WineBridgeSettings.LutrisItchIoIntegrationEnabled && installedOnLutris)
             {
                 yield return new LutrisPlayController(args.Game, LutrisPlatform.ItchIo);
             }
@@ -439,12 +493,26 @@ namespace WineBridgePlugin.Patchers
             [SuppressMessage("ReSharper", "InconsistentNaming")]
             ref Dictionary<string, GameMetadata> __result)
         {
-            if (WineBridgeSettings.ItchIoIntegrationEnabled || !WineBridgeSettings.LutrisItchIoIntegrationEnabled)
+            if (WineBridgeSettings.ItchIoIntegrationEnabled || (!WineBridgeSettings.LutrisItchIoIntegrationEnabled &&
+                                                                !WineBridgeSettings.HeroicItchIoIntegrationEnabled))
             {
                 return true;
             }
 
-            __result = LutrisGamesService.GetInstalledGames(LutrisPlatform.ItchIo);
+            var result = new Dictionary<string, GameMetadata>();
+            if (WineBridgeSettings.LutrisItchIoIntegrationEnabled)
+            {
+                LutrisGamesService.GetInstalledGames(LutrisPlatform.ItchIo)
+                    .ForEach(game => result.Add(game.Key, game.Value));
+            }
+
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                HeroicGamesService.GetInstalledGames(HeroicPlatform.ItchIo)
+                    .ForEach(game => result.Add(game.Key, game.Value));
+            }
+
+            __result = result;
             return false;
         }
 
@@ -462,6 +530,12 @@ namespace WineBridgePlugin.Patchers
             if (WineBridgeSettings.LutrisItchIoIntegrationEnabled)
             {
                 LutrisGamesService.GetInstalledGames(LutrisPlatform.ItchIo)
+                    .ForEach(game => result.Add(game.Key, game.Value));
+            }
+
+            if (WineBridgeSettings.HeroicItchIoIntegrationEnabled)
+            {
+                HeroicGamesService.GetInstalledGames(HeroicPlatform.ItchIo)
                     .ForEach(game => result.Add(game.Key, game.Value));
             }
 

@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -17,11 +17,11 @@ namespace WineBridgePlugin.Processes
     {
         private static readonly ILogger Logger = LogManager.GetLogger();
 
-        private static readonly Dictionary<Process, LinuxProcess> TrackedProcesses =
-            new Dictionary<Process, LinuxProcess>();
+        private static readonly ConcurrentDictionary<Process, LinuxProcess> TrackedProcesses =
+            new ConcurrentDictionary<Process, LinuxProcess>();
 
-        private static readonly Dictionary<Process, RunningLinuxProcessData> TrackedProcessData =
-            new Dictionary<Process, RunningLinuxProcessData>();
+        private static readonly ConcurrentDictionary<Process, RunningLinuxProcessData> TrackedProcessData =
+            new ConcurrentDictionary<Process, RunningLinuxProcessData>();
 
         public static void RegisterProcessToTrack(Process originalProcess, LinuxProcess linuxProcess)
         {
@@ -109,20 +109,34 @@ namespace WineBridgePlugin.Processes
 
             TrackedProcessData[originalProcess] = runningLinuxProcessData;
 
+            var cancellationToken = linuxProcess.CancellationTokenSource.Token;
             Task.Run(async () =>
             {
-                while (true)
+                try
                 {
-                    if (File.Exists(linuxProcess.StatusTrackingFile))
+                    while (!cancellationToken.IsCancellationRequested)
                     {
-                        Logger.Debug("Cancelling for process: " + originalProcess.Id + " " +
-                                     originalProcess.StartInfo.FileName +
-                                     " " + originalProcess.StartInfo.Arguments);
-                        linuxProcess.CancellationTokenSource.Cancel();
-                        break;
-                    }
+                        if (File.Exists(linuxProcess.StatusTrackingFile))
+                        {
+                            Logger.Debug("Cancelling for process: " + originalProcess.Id + " " +
+                                         originalProcess.StartInfo.FileName +
+                                         " " + originalProcess.StartInfo.Arguments);
+                            try
+                            {
+                                linuxProcess.CancellationTokenSource.Cancel();
+                            }
+                            catch (ObjectDisposedException)
+                            {
+                            }
 
-                    await Task.Delay(500);
+                            break;
+                        }
+
+                        await Task.Delay(500, cancellationToken);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
                 }
             });
         }
@@ -289,7 +303,7 @@ namespace WineBridgePlugin.Processes
                 return;
             }
 
-            if (TrackedProcessData.TryGetValue(originalProcess, out var processData))
+            if (TrackedProcessData.TryRemove(originalProcess, out var processData))
             {
                 if (processData.InputPipe != null)
                 {
@@ -315,18 +329,31 @@ namespace WineBridgePlugin.Processes
                         typeof(Process).GetField("standardError", BindingFlags.Instance | BindingFlags.NonPublic);
                     fieldInfo?.SetValue(originalProcess, null);
                 }
-
-                TrackedProcessData.Remove(originalProcess);
             }
 
-            if (TrackedProcesses.TryGetValue(originalProcess, out var linuxProcess))
+            if (TrackedProcesses.TryRemove(originalProcess, out var linuxProcess))
             {
                 Logger.Debug($"Dispose called for process: " +
                              originalProcess.Id + " " +
                              originalProcess.StartInfo.FileName +
                              " " + originalProcess.StartInfo.Arguments);
-                linuxProcess.ScriptProcess.Dispose();
-                TrackedProcesses.Remove(originalProcess);
+                try
+                {
+                    linuxProcess.CancellationTokenSource?.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+
+                try
+                {
+                    linuxProcess.CancellationTokenSource?.Dispose();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+
+                linuxProcess.ScriptProcess?.Dispose();
             }
         }
 
